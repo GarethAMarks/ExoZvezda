@@ -12,9 +12,10 @@ defaults differ from it in two ways:
 
 - `star_prescription = 1` takes the star's fields from a boost of the static star
   to first order in the velocity, seen on a maximal slice, instead of giving a
-  star at rest a plane-wave phase. For solitonic stars the two are not close: for
-  A(0) = 0.17, sigma = 0.2 the plane wave has a 55% larger phase gradient than
-  the boosted star, and leaves out the momentum of the moving scalar profile.
+  star at rest a plane-wave phase. For A(0) = 0.17, sigma = 0.2 the phase of the
+  plane wave is steeper by 18% on average over the star (weighted with the charge
+  density), as the plane wave leaves out the momentum of the moving scalar
+  profile, 15% of the total. The momentum densities are similar.
 - `star_rescale = 1` evaluates the star at rescaled coordinates, such that it is
   in equilibrium in the potential of the black hole. Otherwise the black hole
   raises the volume element at the star, as in a plain superposition, and solving
