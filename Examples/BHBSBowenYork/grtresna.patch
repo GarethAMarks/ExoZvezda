@@ -1,0 +1,30 @@
+diff --git a/Source/Core/GRSolver.impl.hpp b/Source/Core/GRSolver.impl.hpp
+index 5ffbce7..0f57c3f 100644
+--- a/Source/Core/GRSolver.impl.hpp
++++ b/Source/Core/GRSolver.impl.hpp
+@@ -71,8 +71,9 @@ void GRSolver<method_t, matter_t>::setup()
+     solver.m_eps = params.base_params.iter_tolerance;
+     solver.m_imax = params.base_params.max_iter;
+ 
+-    output_solver_data(constraint_vars, multigrid_vars, diagnostic_vars,
+-                       grids->grids_data, params, 0);
++    if (params.base_params.write_diagnostics)
++        output_solver_data(constraint_vars, multigrid_vars, diagnostic_vars,
++                           grids->grids_data, params, 0);
+ }
+ 
+ template <class method_t, class matter_t>
+diff --git a/Source/Core/Grids.cpp b/Source/Core/Grids.cpp
+index be039e7..0e49df5 100644
+--- a/Source/Core/Grids.cpp
++++ b/Source/Core/Grids.cpp
+@@ -135,6 +135,9 @@ void Grids::read_params(GRParmParse &pp, params_t &m_grid_params)
+ 
+ void Grids::read_grids(std::string input_filename)
+ {
++    // needed by the operators and the matter, as in set_grids
++    set_domains_and_dx(vectDomain, vectDx);
++
+ #ifdef CH_USE_HDF5
+ 
+     // set up a temp data structure for the source data
