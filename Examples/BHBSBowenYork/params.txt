@@ -8,7 +8,9 @@ output_path = hdf5/
 output_filename = BHBSSolved_000000.3d.hdf5
 error_filename = data/solver_errors
 pout_path = pout/
-diagnostic_interval = 1000
+# 1 writes all the solver variables every diagnostic_interval iterations
+write_diagnostics = 0
+diagnostic_interval = 10
 
 N = 256 128 128
 L = 512

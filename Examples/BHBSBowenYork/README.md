@@ -24,10 +24,10 @@ See `BowenYorkStar.hpp` for the equations.
 
 ## Building
 
-GRTresna (tested with commit 2e671e1) needs a one-line fix to read its grids from
-a file:
+GRTresna (tested with commit 2e671e1) needs a patch to read its grids from a file,
+and to write no solver output (a very large file) if `write_diagnostics = 0`:
 
-    cd GRTresna && git apply <this directory>/grtresna_read_grids.patch
+    cd GRTresna && git apply <this directory>/grtresna.patch
     cd <this directory>
     make all -j 4 CHOMBO_HOME=<Chombo>/lib GRTRESNA_SOURCE=<GRTresna>/Source
 
