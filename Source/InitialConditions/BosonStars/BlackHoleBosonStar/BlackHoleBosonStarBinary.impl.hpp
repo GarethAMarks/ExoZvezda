@@ -1,0 +1,138 @@
+/* GRChombo
+ * Copyright 2012 The GRChombo collaboration.
+ * Please refer to LICENSE in GRChombo's root directory.
+ */
+
+#if !defined(BLACKHOLEBOSONSTARBINARY_HPP_)
+#error "This file should only be included through BlackHoleBosonStarBinary.hpp"
+#endif
+
+#ifndef BLACKHOLEBOSONSTARBINARY_IMPL_HPP_
+#define BLACKHOLEBOSONSTARBINARY_IMPL_HPP_
+
+inline BlackHoleBosonStarBinary::BlackHoleBosonStarBinary(
+    const params_t &a_params, const double a_star_phase,
+    const BosonStarSolver &a_star, const double a_dx)
+    : m_params(a_params), m_star_phase(a_star_phase), m_star(a_star),
+      m_dx(a_dx), m_boosted_bh(a_params.bh_position, a_params.bh_velocity),
+      m_boosted_star(a_params.star_position, a_params.star_velocity)
+{
+    // Both corrections are fixed by the metric at the centre of the star
+    const double r_bh = m_boosted_bh.get_rest_radius(m_params.star_position);
+    m_bh_metric_at_star = m_boosted_bh.get_metric(get_bh_profile(r_bh));
+
+    const IsotropicProfile star_centre = get_star_profile(0.);
+    const auto star_metric = m_boosted_star.get_metric(star_centre);
+
+    double det = 1.;
+    FOR(i) { det *= star_metric[i][i] + m_bh_metric_at_star[i][i] - 1.; }
+    m_delta_lambda = m_boosted_star.get_lambda(star_centre) - cbrt(det);
+}
+
+// Schwarzschild in isotropic coordinates
+inline IsotropicProfile
+BlackHoleBosonStarBinary::get_bh_profile(const double a_r) const
+{
+    const double half_mass = 0.5 * m_params.bh_mass;
+    const double psi = 1. + half_mass / a_r;
+
+    IsotropicProfile out;
+    out.lapse = (a_r - half_mass) / (a_r + half_mass);
+    out.dlapse = 2. * half_mass / ((a_r + half_mass) * (a_r + half_mass));
+    out.psi4 = pow(psi, 4);
+    out.dlog_psi = -half_mass / (a_r * a_r * psi);
+    out.A = 0.;
+    out.dA = 0.;
+    out.omega = 0.;
+    return out;
+}
+
+// NB what BosonStarSolver calls psi is the square of the conformal factor used
+// here, i.e. its spatial metric is psi_solver^2 delta_ij
+inline IsotropicProfile
+BlackHoleBosonStarBinary::get_star_profile(const double a_r) const
+{
+    const double psi_solver = m_star.get_psi_interp(a_r);
+
+    IsotropicProfile out;
+    out.lapse = m_star.get_lapse_interp(a_r);
+    out.dlapse = m_star.get_dlapse_interp(a_r);
+    out.psi4 = psi_solver * psi_solver;
+    out.dlog_psi = 0.5 * m_star.get_dpsi_interp(a_r) / psi_solver;
+    out.A = m_star.get_A_interp(a_r);
+    out.dA = m_star.get_dA_interp(a_r);
+    out.omega = m_star.get_BSfrequency();
+    return out;
+}
+
+template <class data_t>
+void BlackHoleBosonStarBinary::compute(Cell<data_t> current_cell) const
+{
+    using namespace TensorAlgebra;
+    MatterCCZ4<ComplexScalarField<>>::Vars<data_t> vars;
+    VarsTools::assign(vars, 0.);
+
+    const std::array<double, CH_SPACEDIM> origin = {0., 0., 0.};
+    const Coordinates<data_t> coords(current_cell, m_dx, origin);
+    const std::array<double, CH_SPACEDIM> x = {coords.x, coords.y, coords.z};
+
+    const auto bh = m_boosted_bh.compute(
+        x, 0., get_bh_profile(m_boosted_bh.get_rest_radius(x)));
+    const auto star = m_boosted_star.compute(
+        x, m_star_phase, get_star_profile(m_boosted_star.get_rest_radius(x)));
+
+    // Superposed metric. It is diagonal because both boosts are along x.
+    Tensor<2, data_t> gamma_LL;
+    FOR(i, j)
+    {
+        gamma_LL[i][j] = star.gamma_LL[i][j] + bh.gamma_LL[i][j] - delta(i, j);
+        if (m_params.correction == METRIC)
+            gamma_LL[i][j] += delta(i, j) - m_bh_metric_at_star[i][j];
+    }
+
+    const data_t lambda =
+        cbrt(gamma_LL[0][0] * gamma_LL[1][1] * gamma_LL[2][2]);
+    data_t lambda_new = lambda;
+    if (m_params.correction == CONFORMAL)
+    {
+        const double R2 =
+            m_params.correction_radius * m_params.correction_radius;
+        double dist2 = 0.;
+        FOR(i)
+        {
+            const double dx_i = x[i] - m_params.star_position[i];
+            dist2 += dx_i * dx_i;
+        }
+        lambda_new += sqrt(R2 / (R2 + dist2)) * m_delta_lambda;
+    }
+    vars.chi = 1. / lambda_new;
+
+    // K_ij = gamma_m(i K^m_j). Rescaling gamma_ij at fixed K^i_j leaves K and
+    // the conformal A_ij unchanged, so lambda (not lambda_new) enters below.
+    Tensor<2, data_t> K_LL = 0.;
+    FOR(i, j, m)
+    {
+        K_LL[i][j] +=
+            0.5 * (gamma_LL[m][i] * (star.K_UL[m][j] + bh.K_UL[m][j]) +
+                   gamma_LL[m][j] * (star.K_UL[m][i] + bh.K_UL[m][i]));
+    }
+    FOR(i) { vars.K += K_LL[i][i] / gamma_LL[i][i]; }
+    FOR(i, j)
+    {
+        vars.h[i][j] = gamma_LL[i][j] / lambda;
+        vars.A[i][j] =
+            (K_LL[i][j] - vars.K * gamma_LL[i][j] / GR_SPACEDIM) / lambda;
+    }
+
+    vars.phi_Re = star.phi_Re + bh.phi_Re;
+    vars.phi_Im = star.phi_Im + bh.phi_Im;
+    vars.Pi_Re = star.Pi_Re + bh.Pi_Re;
+    vars.Pi_Im = star.Pi_Im + bh.Pi_Im;
+
+    // Pre-collapsed lapse and zero shift
+    vars.lapse = sqrt(vars.chi);
+
+    current_cell.store_vars(vars);
+}
+
+#endif /* BLACKHOLEBOSONSTARBINARY_IMPL_HPP_ */

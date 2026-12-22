@@ -1,0 +1,33 @@
+# BHBSBinary
+
+A boson star and a nonspinning black hole, both boosted along x, with
+superposed initial data. `initial_data_correction` selects how the spatial
+metric is corrected; no constraint equation is solved.
+
+| Value | Correction | Reference |
+|---|---|---|
+| 0 | none (plain superposition) | |
+| 1 | one-body conformal factor, with weight radius `correction_radius` | [arXiv:2604.15240](https://arxiv.org/abs/2604.15240) |
+| 2 | constant metric shift | [arXiv:2604.06312](https://arxiv.org/abs/2604.06312) (without its TwoPunctures step) |
+
+Both corrections restore the volume element of the isolated star at its centre.
+The lapse starts as sqrt(chi) and the shift as zero.
+
+- `params.txt`: head-on collision BSBH-q1-H with d = 20 of arXiv:2604.15240.
+  Use `max_steps=0 plot_interval=1` to write the initial data and constraints only.
+- `params_inspiral.txt`: A17-d14 of [arXiv:2604.25582](https://arxiv.org/abs/2604.25582)
+  with one star replaced by a black hole of equal mass.
+
+**Correction 1 changes the mass in the wave zone.** Its 1/r tail shifts the ADM
+mass by `correction_radius * delta_lambda / 2`, where `delta_lambda` is printed
+to `pout` at start-up. For the head-on example (`correction_radius = 50`,
+`delta_lambda = -0.0734`) the mass at infinity falls from 1.43 to -0.40.
+
+**Correction 2 is not asymptotically 1.** The metric tends to
+`(1 + delta) delta_ij` with `delta` about -0.07 in the same example, while
+`vars_asymptotic_values` assumes 1 at Sommerfeld boundaries.
+
+The black hole is followed by the puncture tracker (`data/puncture.dat`) and the
+star by the |phi|^4-weighted centroid on the plane of the orbit
+(`data/star_centroid.dat`). Both set the refinement boxes, whose finest full
+widths are `object_box_widths` in the order black hole, star.
