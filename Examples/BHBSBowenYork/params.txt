@@ -1,0 +1,48 @@
+# Head-on configuration of ../BHBSBinary/params.txt: d = 20, |v| = 0.1.
+# The grid parameters must match those of the BHBSBinary checkpoint.
+
+# Checkpoint of a BHBSBinary run with max_steps = 0. Only its grids are used.
+input_filename = hdf5/BHBSGrid_000000.3d.hdf5
+
+output_path = hdf5/
+output_filename = BHBSSolved_000000.3d.hdf5
+error_filename = data/solver_errors
+pout_path = pout/
+diagnostic_interval = 1000
+
+N = 256 128 128
+L = 512
+max_level = 6
+is_periodic = 0 0 0
+hi_boundary = 0 0 0
+lo_boundary = 0 1 1
+
+# Star, at an offset from the grid centre
+central_amplitude_CSF = 0.17
+solitonic = true
+sigma_solitonic = 0.2
+star_offset = -10. 0. 0.
+star_momentum = 0.07167 # gamma M v
+# 0 = plane-wave phase (arXiv:2607.09494), 1 = first-order boost
+star_prescription = 1
+# Rescale the star's coordinates to the potential of the black hole
+star_rescale = 1
+
+# Black hole. Its bare mass is adjusted to reach BH_target_mass.
+BH_target_mass = 0.7134
+bh1_bare_mass = 0.7009
+bh1_offset = 10. 0. 0.
+bh1_momentum = -0.07167 0. 0.
+bh1_spin = 0. 0. 0.
+# GRTresna always reads a second black hole
+bh2_bare_mass = 0.
+bh2_offset = 0. 0. 1000.
+bh2_momentum = 0. 0. 0.
+bh2_spin = 0. 0. 0.
+use_compact_Vi_ansatz = 1
+
+# Newton iterations. The residual falls by about 3 per iteration, so the linear
+# solves need not be tight.
+max_NL_iterations = 12
+relaxation = 0.7
+iter_tolerance = 1.0e-2
