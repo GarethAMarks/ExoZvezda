@@ -112,8 +112,13 @@ class CTTKPinned
         }
         if (m_update_sources)
             m_matter->initialise_matter_vars(*a_multigrid_vars, a_dx);
+        m_levels.resize(m_num_levels);
+        m_levels[m_level] = a_multigrid_vars;
         if (m_level == m_num_levels - 1)
+        {
+            restrict_to_coarser_levels();
             measure_black_hole(*a_multigrid_vars, a_dx);
+        }
         m_level = (m_level + 1) % m_num_levels;
     }
 
@@ -228,6 +233,7 @@ class CTTKPinned
     int m_level = 0;
     bool m_update_sources = false;
     Real m_new_bare_mass = 0.;
+    std::vector<LevelData<FArrayBox> *> m_levels;
     LevelData<FArrayBox> *m_coarser_vars = nullptr;
     int m_ghost_level = 0;
 
@@ -328,6 +334,61 @@ class CTTKPinned
     {
         Real out = 0.;
         FOR1(i) { out += second_derivative(a_iv, a_dx, a_vars, a_comp, i, i); }
+        return out;
+    }
+
+    //! GRSolver leaves the solution on coarse cells below finer ones as it
+    //! comes out of the multigrid solver, which differs from the finer
+    //! solution. Coarse cells next to a refinement boundary use it in their
+    //! stencils, and the mismatch would give errors in Abar_ij that grow with
+    //! resolution. So replace it by the finer solution, interpolated to fourth
+    //! order (the mean over the finer cells would only be second order).
+    void restrict_to_coarser_levels()
+    {
+        const Interval comps(c_psi_reg, c_U_0);
+        for (int level = m_num_levels - 1; level > 0; --level)
+        {
+            LevelData<FArrayBox> &fine = *m_levels[level];
+            fine.exchange(comps);
+            reflect_ghosts(fine, comps);
+            DisjointBoxLayout grids;
+            coarsen(grids, fine.disjointBoxLayout(), 2);
+            LevelData<FArrayBox> coarsened(grids, comps.size());
+            DataIterator dit = coarsened.dataIterator();
+            for (dit.begin(); dit.ok(); ++dit)
+            {
+                const FArrayBox &in = fine[dit()];
+                FArrayBox &out = coarsened[dit()];
+                for (BoxIterator bit(out.box()); bit.ok(); ++bit)
+                {
+                    for (int comp = 0; comp < comps.size(); ++comp)
+                    {
+                        out(bit(), comp) = interpolate_to_coarse(
+                            in, bit(), comps.begin() + comp);
+                    }
+                }
+            }
+            coarsened.copyTo(Interval(0, comps.size() - 1),
+                             *m_levels[level - 1], comps);
+        }
+    }
+
+    static Real interpolate_to_coarse(const FArrayBox &a_fine,
+                                      const IntVect &a_coarse_iv,
+                                      const int a_comp)
+    {
+        static const std::array<Real, 4> weight = {-1. / 16., 9. / 16.,
+                                                   9. / 16., -1. / 16.};
+        Real out = 0.;
+        for (int i = 0; i < 4; ++i)
+            for (int j = 0; j < 4; ++j)
+                for (int k = 0; k < 4; ++k)
+                {
+                    const IntVect iv =
+                        2 * a_coarse_iv + IntVect(i - 1, j - 1, k - 1);
+                    out +=
+                        weight[i] * weight[j] * weight[k] * a_fine(iv, a_comp);
+                }
         return out;
     }
 

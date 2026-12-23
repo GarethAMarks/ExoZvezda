@@ -89,9 +89,13 @@ element at the centre relative to an isolated star, are
 | BHBSBinary, conformal factor / metric shift | 1.0e-03 | 1.2e-04 |        0.0% |
 | BHBSBowenYork                               | 1.6e-06 | 1.8e-07 |      +10.6% |
 | BHBSRestFrame, `pin_star = 0`               | 1.7e-06 | 5.0e-07 |      +10.9% |
-| BHBSRestFrame, `pin_star = 1`               | 1.5e-06 | 4.5e-07 |      + 2.1% |
+| BHBSRestFrame, `pin_star = 1`               | 1.5e-06 | 4.4e-07 |      + 2.5% |
 
 The +11% of the K = 0 data is the rescaling to the potential of the black hole. The
-+2.1% of the pinned data is u. At refinement boundaries the boost leaves momentum
-constraint violations of 1e-3 to 1e-2, more than in the solution that it starts from.
-No evolutions of these data have been done, and no inspirals.
++2.5% of the pinned data is u.
+
+The violations within r = 2.4 fall by 16 from spacing 1/8 to 1/16. At refinement
+boundaries they fall by only about 1.5, as the boost is an evolution with
+GRChombo's interpolation there. Within r = 6 of the star, which includes the
+boundaries, the pinned data have 2.0e-04 and 7.9e-05 at spacing 1/16, against
+5.3e-04 and 4.8e-05 for the metric shift. No inspirals have been done.

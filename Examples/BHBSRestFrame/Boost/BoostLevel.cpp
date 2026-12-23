@@ -5,6 +5,7 @@
 
 #include "BoostLevel.hpp"
 #include "BoostGauge.hpp"
+#include "BoxIterator.H"
 #include "BoxLoops.hpp"
 #include "ComputePack.hpp"
 #include "FixedGauge.hpp"
@@ -204,10 +205,38 @@ void BoostLevel::update_stage(const double a_weight, const double a_next_time)
     }
 }
 
-void BoostLevel::average_to_coarser()
+void BoostLevel::restrict_to_coarser()
 {
+    // Fourth-order interpolation, as in CTTKPinned.hpp. The mean over the finer
+    // cells is only second-order accurate.
+    const std::array<double, 4> weight = {-1. / 16., 9. / 16., 9. / 16.,
+                                          -1. / 16.};
+    DisjointBoxLayout grids;
+    coarsen(grids, m_state_new.disjointBoxLayout(), 2);
+    LevelData<FArrayBox> coarsened(grids, NUM_VARS);
+    DataIterator dit = coarsened.dataIterator();
+    for (dit.begin(); dit.ok(); ++dit)
+    {
+        const FArrayBox &fine = m_state_new[dit()];
+        FArrayBox &coarse = coarsened[dit()];
+        coarse.setVal(0.);
+        for (int k = 0; k < 4; ++k)
+            for (int j = 0; j < 4; ++j)
+                for (int i = 0; i < 4; ++i)
+                {
+                    const double factor = weight[i] * weight[j] * weight[k];
+                    for (int comp = 0; comp < NUM_VARS; ++comp)
+                        for (BoxIterator bit(coarse.box()); bit.ok(); ++bit)
+                        {
+                            coarse(bit(), comp) +=
+                                factor *
+                                fine(2 * bit() + IntVect(i - 1, j - 1, k - 1),
+                                     comp);
+                        }
+                }
+    }
     BoostLevel *coarser = dynamic_cast<BoostLevel *>(m_coarser_level_ptr);
-    m_coarse_average.averageToCoarse(coarser->m_state_new, m_state_new);
+    coarsened.copyTo(coarser->m_state_new);
 }
 
 void BoostLevel::end_boost()
