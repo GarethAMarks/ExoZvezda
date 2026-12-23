@@ -94,8 +94,16 @@ element at the centre relative to an isolated star, are
 The +11% of the K = 0 data is the rescaling to the potential of the black hole. The
 +2.5% of the pinned data is u.
 
-The violations within r = 2.4 fall by 16 from spacing 1/8 to 1/16. At refinement
-boundaries they fall by only about 1.5, as the boost is an evolution with
-GRChombo's interpolation there. Within r = 6 of the star, which includes the
-boundaries, the pinned data have 2.0e-04 and 7.9e-05 at spacing 1/16, against
-5.3e-04 and 4.8e-05 for the metric shift. No inspirals have been done.
+The violations within r = 2 of the centre of the star fall by 16 from spacing 1/16
+to 1/32. Elsewhere those of the boosted data fall by about 1.6, limited by the
+refinement boundaries and, around the black hole, by the boost. At 1/32 the rms
+values (H, M) are
+
+| Data           |   within r = 6 of star | r = 1.5 to 6 of black hole |
+| -------------- | ---------------------- | -------------------------- |
+| metric shift   |       4.1e-04, 4.8e-05 |           6.8e-04, 4.9e-05 |
+| `pin_star = 1` |       5.2e-05, 2.4e-05 |           1.3e-04, 8.5e-05 |
+| `pin_star = 0` |       5.0e-05, 2.3e-05 |           1.3e-04, 8.4e-05 |
+
+The largest violations, at the edge of the finest box, do not converge. No inspirals
+have been done.

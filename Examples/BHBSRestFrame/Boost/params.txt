@@ -16,6 +16,9 @@ star_rescale = 0
 
 ##############################################################
 verbosity = 0
+# not used, but GRChombo requires it
+chk_prefix = BHBSChk_
+plot_prefix = BHBSp_
 hdf5_subpath = "hdf5"
 pout_subpath = "pout"
 data_subpath = "data"
