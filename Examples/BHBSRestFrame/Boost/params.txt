@@ -13,8 +13,6 @@ boost_steps = 120
 boost_sigma = 0.3
 # As star_rescale in the parameters of the solver
 star_rescale = 0
-# 1 ignores restart_file and boosts a superposed static star and boosted BH
-boost_superposed_data = 0
 
 ##############################################################
 verbosity = 0

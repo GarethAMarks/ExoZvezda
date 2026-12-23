@@ -4,7 +4,6 @@
  */
 
 #include "BoostLevel.hpp"
-#include "BlackHoleBosonStarBinary.hpp"
 #include "BoostGauge.hpp"
 #include "BoxLoops.hpp"
 #include "ComputePack.hpp"
@@ -122,27 +121,13 @@ const BosonStarSolver &BoostLevel::get_star() const
 
 void BoostLevel::initialData()
 {
-    if (!m_p.superposed_data)
-    {
-        // Levels that the restart file does not have
-        m_state_new.setVal(0.);
-        return;
-    }
-
-    auto rest_frame_params = m_p.binary_params;
-    rest_frame_params.correction = BlackHoleBosonStarBinary::PLAIN;
-    rest_frame_params.star_velocity = 0.;
-    rest_frame_params.bh_velocity = m_p.boost_params.get_bh_velocity(0.);
-    rest_frame_params.bh_position = m_p.boost_params.get_bh_position(0.);
-    const BlackHoleBosonStarBinary binary(
-        rest_frame_params, m_p.star_params.phase, get_star(), m_dx);
-    BoxLoops::loop(make_compute_pack(SetValue(0.0), binary), m_state_new,
-                   m_state_new, INCLUDE_GHOST_CELLS, disable_simd());
+    // The data come from restart_file. This is for levels that it does not have.
+    m_state_new.setVal(0.);
 }
 
 void BoostLevel::begin_boost()
 {
-    // The solver leaves Gamma^i = 0, and the superposed data have no Gamma^i
+    // The solver leaves Gamma^i = 0
     fillAllGhosts();
     BoxLoops::loop(GammaCalculator(m_dx), m_state_new, m_state_new,
                    EXCLUDE_GHOST_CELLS, disable_simd());

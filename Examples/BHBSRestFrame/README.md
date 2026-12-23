@@ -74,3 +74,24 @@ GRTresna (tested with commit 2e671e1) needs the patch of BHBSBowenYork:
 3. Run `Boost`, with `restart_file` the output of step 2 and the same
    `star_rescale`.
 4. Run BHBSBinary with `restart_file` the output of step 3.
+
+## Tests
+
+Head-on parameters, finest spacing 1/16. An isolated static star, boosted to
+v = 0.1, agrees with the exact boosted star of BHBSBinary to 4e-6 in the conformal
+metric, whose deviation from flatness is 6.5e-3 there. For the binary, the rms
+constraint violations within r = 2.4 of the centre of the star, and the volume
+element at the centre relative to an isolated star, are
+
+| Data                                        |       H |       M | sqrt(gamma) |
+| ------------------------------------------- | ------- | ------- | ----------- |
+| BHBSBinary, superposition                   | 1.5e-02 | 2.2e-04 |      + 3.4% |
+| BHBSBinary, conformal factor / metric shift | 1.0e-03 | 1.2e-04 |        0.0% |
+| BHBSBowenYork                               | 1.6e-06 | 1.8e-07 |      +10.6% |
+| BHBSRestFrame, `pin_star = 0`               | 1.7e-06 | 5.0e-07 |      +10.9% |
+| BHBSRestFrame, `pin_star = 1`               | 1.5e-06 | 4.5e-07 |      + 2.1% |
+
+The +11% of the K = 0 data is the rescaling to the potential of the black hole. The
++2.1% of the pinned data is u. At refinement boundaries the boost leaves momentum
+constraint violations of 1e-3 to 1e-2, more than in the solution that it starts from.
+No evolutions of these data have been done, and no inspirals.

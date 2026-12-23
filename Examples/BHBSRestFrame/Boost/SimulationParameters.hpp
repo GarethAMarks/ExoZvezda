@@ -29,9 +29,6 @@ class SimulationParameters : public BHBSBinaryParameters
         pp.load("star_rescale", star_rescale, false);
         pp.load("output_filename", output_filename,
                 std::string("BHBSBoosted_000000.3d.hdf5"));
-        // Start from a static star and a boosted black hole, superposed,
-        // instead of from restart_file
-        pp.load("boost_superposed_data", superposed_data, false);
 
         boost_params.bh_mass = binary_params.bh_mass;
         boost_params.star_velocity = binary_params.star_velocity;
@@ -57,7 +54,6 @@ class SimulationParameters : public BHBSBinaryParameters
     double boost_sigma;
     int boost_formulation;
     double boost_min_chi;
-    bool superposed_data;
     std::string output_filename;
     BoostParams boost_params;
 };
