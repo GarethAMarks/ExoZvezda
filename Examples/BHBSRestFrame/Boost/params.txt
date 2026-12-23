@@ -1,0 +1,62 @@
+# Boost of ../Solver/params.txt to the head-on configuration of
+# ../../BHBSBinary/params.txt. All parameters of the binary, the grid and the
+# star have the same meaning as there and must match the restart file.
+
+##############################################################
+# Output of the solver
+restart_file = hdf5/BHBSRest_000000.3d.hdf5
+output_filename = BHBSBoosted_000000.3d.hdf5
+
+# Steps in rapidity. The code stops if |x - x_star| * step / dx exceeds 0.7.
+boost_steps = 120
+# Kreiss-Oliger dissipation relative to the local lapse
+boost_sigma = 0.3
+# As star_rescale in the parameters of the solver
+star_rescale = 0
+
+##############################################################
+verbosity = 0
+hdf5_subpath = "hdf5"
+pout_subpath = "pout"
+data_subpath = "data"
+checkpoint_interval = 0
+plot_interval = 0
+
+N_full = 256
+L_full = 512
+center = 256 0 0
+max_level = 6
+regrid_interval = 1 1 1 1 1 1 0
+max_box_size = 32
+min_box_size = 16
+
+##############################################################
+# Boson star
+central_amplitude_CSF = 0.17
+gridpoints = 1000000
+scalar_mass = 1.0
+phi4_coeff = 0.0
+solitonic = true
+sigma_solitonic = 0.2
+
+# Binary, in the final frame
+BS_mass = 0.7134
+BH_mass = 0.7134
+separation_x = 20.
+separation_y = 0.
+BS_velocity = 0.1
+BH_velocity = -0.1
+
+##############################################################
+# Boundaries: 2 = reflective, 3 = extrapolating
+isPeriodic = 0 0 0
+hi_boundary = 3 3 3
+lo_boundary = 3 2 2
+
+vars_parity            = 0 0 4 6 0 5 0    #chi and hij
+                         0 0 4 6 0 5 0    #K and Aij
+                         0 1 2 3          #Theta and Gamma
+                         0 1 2 3 1 2 3    #lapse shift and B
+                         0 0 0 0          #phi and Pi
+
+vars_parity_diagnostic = 0 0 0 1 2 3 0 7  #as in BHBSBinary
