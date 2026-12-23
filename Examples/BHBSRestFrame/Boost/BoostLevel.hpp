@@ -34,7 +34,7 @@ class BoostLevel : public GRAMRLevel
     //! at a_next_time from the start of the step. If that is negative, complete
     //! the step.
     void update_stage(const double a_weight, const double a_next_time);
-    void average_to_coarser();
+    void restrict_to_coarser();
     //! Restore standard gauge variables
     void end_boost();
 

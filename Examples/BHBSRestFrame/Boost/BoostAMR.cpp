@@ -17,8 +17,11 @@ std::vector<BoostLevel *> BoostAMR::get_levels()
 void BoostAMR::average_down()
 {
     auto levels = get_levels();
+    // The restriction needs one ghost cell on the finer level
+    for (auto level : levels)
+        level->fill_evolved_ghosts();
     for (int level = m_finest_level; level > 0; --level)
-        levels[level]->average_to_coarser();
+        levels[level]->restrict_to_coarser();
 }
 
 void BoostAMR::run_boost(const double a_total_rapidity, const int a_num_steps,
