@@ -19,7 +19,7 @@ inline BlackHoleBosonStarBinary::BlackHoleBosonStarBinary(
 {
     // Both corrections are fixed by the metric at the centre of the star
     const double r_bh = m_boosted_bh.get_rest_radius(m_params.star_position);
-    m_bh_metric_at_star = m_boosted_bh.get_metric(get_bh_profile(r_bh));
+    m_bh_metric_at_star = m_boosted_bh.get_metric(get_bh_profile(m_params.bh_mass, r_bh));
 
     const IsotropicProfile star_centre = get_star_profile(0.);
     const auto star_metric = m_boosted_star.get_metric(star_centre);
@@ -29,11 +29,27 @@ inline BlackHoleBosonStarBinary::BlackHoleBosonStarBinary(
     m_delta_lambda = m_boosted_star.get_lambda(star_centre) - cbrt(det);
 }
 
+inline std::array<double, CH_SPACEDIM>
+BlackHoleBosonStarBinary::get_far_metric(const params_t &a_params)
+{
+    std::array<double, CH_SPACEDIM> out;
+    out.fill(1.);
+    if (a_params.correction == METRIC)
+    {
+        const BoostedIsotropicObject bh(a_params.bh_position,
+                                        a_params.bh_velocity);
+        const auto bh_metric_at_star = bh.get_metric(get_bh_profile(
+            a_params.bh_mass, bh.get_rest_radius(a_params.star_position)));
+        FOR(i) { out[i] = 2. - bh_metric_at_star[i][i]; }
+    }
+    return out;
+}
+
 // Schwarzschild in isotropic coordinates
 inline IsotropicProfile
-BlackHoleBosonStarBinary::get_bh_profile(const double a_r) const
+BlackHoleBosonStarBinary::get_bh_profile(const double a_mass, const double a_r)
 {
-    const double half_mass = 0.5 * m_params.bh_mass;
+    const double half_mass = 0.5 * a_mass;
     const double psi = 1. + half_mass / a_r;
 
     IsotropicProfile out;
@@ -77,7 +93,8 @@ void BlackHoleBosonStarBinary::compute(Cell<data_t> current_cell) const
     const std::array<double, CH_SPACEDIM> x = {coords.x, coords.y, coords.z};
 
     const auto bh = m_boosted_bh.compute(
-        x, 0., get_bh_profile(m_boosted_bh.get_rest_radius(x)));
+        x, 0.,
+        get_bh_profile(m_params.bh_mass, m_boosted_bh.get_rest_radius(x)));
     const auto star = m_boosted_star.compute(
         x, m_star_phase, get_star_profile(m_boosted_star.get_rest_radius(x)));
 

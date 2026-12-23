@@ -24,8 +24,12 @@ to `pout` at start-up. For the head-on example (`correction_radius = 50`,
 `delta_lambda = -0.0734`) the mass at infinity falls from 1.43 to -0.40.
 
 **Correction 2 is not asymptotically 1.** The metric tends to
-`(1 + delta) delta_ij` with `delta` about -0.07 in the same example, while
-`vars_asymptotic_values` assumes 1 at Sommerfeld boundaries.
+about `(1 + delta) delta_ij` with `delta` about -0.07 in the same example. With
+correction 2, the code therefore overrides the metric and lapse values of
+`vars_asymptotic_values`, which Sommerfeld boundaries use, and prints them to
+`pout`. Otherwise constraint violations enter from the outer boundary. This also
+happens on a restart, so restart data that tend to 1, such as those of
+[BHBSBowenYork](../BHBSBowenYork), with another value of `initial_data_correction`.
 
 The black hole is followed by the puncture tracker (`data/puncture.dat`) and the
 star by the |phi|^4-weighted centroid on the plane of the orbit

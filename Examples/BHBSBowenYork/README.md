@@ -43,6 +43,8 @@ This also needs Chombo's AMRElliptic library.
    `max_level` and the boundaries must match the first step, and the offsets are
    from the star or black hole to the grid centre.
 3. Run BHBSBinary with `restart_file` set to the output of the second step.
+   Do not use `initial_data_correction = 2` here, as its outer boundary values are
+   not those of the solved data.
 
 The Hamiltonian residual and the mass at the puncture are written to `pout` in
 every iteration. A continued fall by a factor of about 3 per iteration is normal.

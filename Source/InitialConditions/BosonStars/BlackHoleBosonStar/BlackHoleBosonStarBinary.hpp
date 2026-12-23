@@ -61,6 +61,10 @@ class BlackHoleBosonStarBinary
     //! Function to compute the value of all the initial vars on the grid
     template <class data_t> void compute(Cell<data_t> current_cell) const;
 
+    //! Diagonal of gamma_ij far from both objects. This is not 1 for METRIC.
+    static std::array<double, CH_SPACEDIM>
+    get_far_metric(const params_t &a_params);
+
     //! lambda_BS - lambda at the centre of the star, before correction
     double get_delta_lambda() const { return m_delta_lambda; }
 
@@ -74,7 +78,8 @@ class BlackHoleBosonStarBinary
     Tensor<2, double> m_bh_metric_at_star;
     double m_delta_lambda;
 
-    IsotropicProfile get_bh_profile(const double a_r) const;
+    static IsotropicProfile get_bh_profile(const double a_mass,
+                                           const double a_r);
     IsotropicProfile get_star_profile(const double a_r) const;
 };
 
