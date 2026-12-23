@@ -121,7 +121,8 @@ const BosonStarSolver &BoostLevel::get_star() const
 
 void BoostLevel::initialData()
 {
-    // The data come from restart_file. This is for levels that it does not have.
+    // The data come from restart_file. This is for levels that it does not
+    // have.
     m_state_new.setVal(0.);
 }
 
