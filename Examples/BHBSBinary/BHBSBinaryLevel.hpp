@@ -21,6 +21,12 @@
 */
 class BHBSBinaryLevel : public GRAMRLevel
 {
+  public:
+    //! Match the Sommerfeld boundaries to the metric far from the binary. To be
+    //! called before the levels are set up.
+    static void set_asymptotic_metric(SimulationParameters &a_params);
+
+  private:
     friend class DefaultLevelFactory<BHBSBinaryLevel>;
     // Inherit the contructors from GRAMRLevel
     using GRAMRLevel::GRAMRLevel;

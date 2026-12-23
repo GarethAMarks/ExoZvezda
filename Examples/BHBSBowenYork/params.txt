@@ -27,7 +27,9 @@ star_offset = -10. 0. 0.
 star_momentum = 0.07167 # gamma M v
 # 0 = plane-wave phase (arXiv:2607.09494), 1 = first-order boost
 star_prescription = 1
-# Rescale the star's coordinates to the potential of the black hole
+# Rescale the star's coordinates to the potential of the black hole: 0 = no,
+# 1 = from the bare mass, 2 = from the solution at the centre of the star. For 2,
+# set max_NL_iterations = 18.
 star_rescale = 1
 
 # Black hole. Its bare mass is adjusted to reach BH_target_mass.

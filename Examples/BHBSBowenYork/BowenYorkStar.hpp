@@ -91,6 +91,9 @@ class BowenYorkStar
     }
 
     void set_scale(const Real a_scale) { m_scale = a_scale; }
+    Real get_scale() const { return m_scale; }
+    //! Conformal factor of the isolated star at its centre
+    Real get_central_psi() const { return get_profile(0.).psi; }
     Real get_mass() const { return m_mass; }
     const RealVect &get_position() const { return m_position; }
 

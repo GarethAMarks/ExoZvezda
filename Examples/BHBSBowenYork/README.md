@@ -12,13 +12,21 @@ defaults differ from it in two ways:
 
 - `star_prescription = 1` takes the star's fields from a boost of the static star
   to first order in the velocity, seen on a maximal slice, instead of giving a
-  star at rest a plane-wave phase. For solitonic stars the two are not close: for
-  A(0) = 0.17, sigma = 0.2 the plane wave has a 55% larger phase gradient than
-  the boosted star, and leaves out the momentum of the moving scalar profile.
+  star at rest a plane-wave phase. For A(0) = 0.17, sigma = 0.2 the phase of the
+  plane wave is steeper by 18% on average over the star (weighted with the charge
+  density), as the plane wave leaves out the momentum of the moving scalar
+  profile, 15% of the total. The momentum densities are similar.
 - `star_rescale = 1` evaluates the star at rescaled coordinates, such that it is
   in equilibrium in the potential of the black hole. Otherwise the black hole
   raises the volume element at the star, as in a plain superposition, and solving
   the constraints does not undo this.
+
+`star_rescale = 2` takes the scale c from the solution, such that psi at the centre
+of the star is exactly c times that of the isolated star, instead of from the bare
+mass, c = 1 + m_bare / (2 d). The proper volume element at the centre is then that
+of the isolated star. The mismatch that this removes, +0.18% for `params.txt` and
++0.45% for `params_inspiral.txt`, scales as the velocity squared. The solve needs
+about 18 iterations instead of 12.
 
 See `BowenYorkStar.hpp` for the equations.
 
@@ -42,6 +50,8 @@ This also needs Chombo's AMRElliptic library.
    `max_level` and the boundaries must match the first step, and the offsets are
    from the star or black hole to the grid centre.
 3. Run BHBSBinary with `restart_file` set to the output of the second step.
+   Do not use `initial_data_correction = 2` here, as its outer boundary values are
+   not those of the solved data.
 
 The Hamiltonian residual and the mass at the puncture are written to `pout` in
 every iteration. A continued fall by a factor of about 3 per iteration is normal.

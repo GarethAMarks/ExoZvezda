@@ -39,6 +39,29 @@
 // For Chombo grid functions
 #include "AMRReductions.hpp"
 
+void BHBSBinaryLevel::set_asymptotic_metric(SimulationParameters &a_params)
+{
+    // The constant metric shift also applies far from the binary, where the
+    // Sommerfeld boundaries would otherwise drive the metric back to 1
+    if (a_params.binary_params.correction == BlackHoleBosonStarBinary::METRIC)
+    {
+        const auto far_metric =
+            BlackHoleBosonStarBinary::get_far_metric(a_params.binary_params);
+        const double lambda =
+            cbrt(far_metric[0] * far_metric[1] * far_metric[2]);
+        auto &values = a_params.boundary_params.vars_asymptotic_values;
+        values[c_chi] = 1. / lambda;
+        values[c_h11] = far_metric[0] / lambda;
+        values[c_h22] = far_metric[1] / lambda;
+        values[c_h33] = far_metric[2] / lambda;
+        values[c_lapse] = 1. / sqrt(lambda);
+        pout() << "Outer boundary: chi = " << values[c_chi]
+               << ", h11 = " << values[c_h11] << ", h22 = " << values[c_h22]
+               << ", h33 = " << values[c_h33] << ", lapse = " << values[c_lapse]
+               << endl;
+    }
+}
+
 // Things to do at each advance step, after the RK4 is calculated
 void BHBSBinaryLevel::specificAdvance()
 {
