@@ -19,12 +19,20 @@
 class BosonStarMatter
 {
   public:
+    //! How the star is rescaled to the potential of the black hole
+    enum Rescale
+    {
+        NO_RESCALE = 0,
+        BARE_MASS = 1, //!< from the isolated puncture, c = 1 + m_bare / (2 d)
+        SOLVED = 2     //!< from the solution, c = psi / psi_iso at the centre
+    };
+
     struct params_t
     {
         BosonStar_params_t star;
         ComplexPotential::params_t potential;
         int prescription;
-        bool rescale_star;
+        int rescale;
         Real momentum;
         RealVect position; // relative to the grid centre
     };
@@ -47,7 +55,7 @@ class BosonStarMatter
 
         pp.load("star_prescription", a_params.prescription,
                 int(BowenYorkStar::BOOSTED));
-        pp.load("star_rescale", a_params.rescale_star, true);
+        pp.load("star_rescale", a_params.rescale, int(BARE_MASS));
         pp.get("star_momentum", a_params.momentum);
         std::vector<Real> offset(SpaceDim);
         pp.getarr("star_offset", offset, 0, SpaceDim);
@@ -63,18 +71,25 @@ class BosonStarMatter
           m_star(a_params.star, a_params.potential, a_params.prescription,
                  a_params.momentum, a_params.position, 2.2 * a_domain_length[0])
     {
-        update_scale();
+        // For SOLVED this is the first guess
+        if (m_params.rescale != NO_RESCALE)
+            m_star.set_scale(1. + compute_puncture_psi_at_star());
     }
 
-    //! Rescale the star to the potential of the black hole at its centre. To be
-    //! called when the bare mass has changed.
+    //! To be called when the bare mass has changed
     void update_scale()
     {
-        m_star.set_scale(
-            m_params.rescale_star
-                ? 1. + m_psi_and_Aij_functions->compute_bowenyork_psi(
-                           m_params.position)
-                : 1.);
+        if (m_params.rescale == BARE_MASS)
+            m_star.set_scale(1. + compute_puncture_psi_at_star());
+    }
+
+    void set_scale(const Real a_scale) { m_star.set_scale(a_scale); }
+    int get_rescale() const { return m_params.rescale; }
+
+    Real compute_puncture_psi_at_star() const
+    {
+        return m_psi_and_Aij_functions->compute_bowenyork_psi(
+            m_params.position);
     }
 
     void initialise_matter_vars(LevelData<FArrayBox> &a_multigrid_vars,

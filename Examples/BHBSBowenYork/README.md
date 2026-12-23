@@ -21,6 +21,13 @@ defaults differ from it in two ways:
   raises the volume element at the star, as in a plain superposition, and solving
   the constraints does not undo this.
 
+`star_rescale = 2` takes the scale c from the solution, such that psi at the centre
+of the star is exactly c times that of the isolated star, instead of from the bare
+mass, c = 1 + m_bare / (2 d). The proper volume element at the centre is then that
+of the isolated star. The mismatch that this removes, +0.18% for `params.txt` and
++0.45% for `params_inspiral.txt`, scales as the velocity squared. The solve needs
+about 18 iterations instead of 12.
+
 See `BowenYorkStar.hpp` for the equations.
 
 ## Building

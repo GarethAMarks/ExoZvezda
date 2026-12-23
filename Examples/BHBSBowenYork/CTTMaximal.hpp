@@ -30,6 +30,11 @@
  *
  * The bare mass is adjusted during the iterations such that the ADM mass
  * measured at the puncture, m_bare (psi_star + u)(x_BH), is BH_target_mass.
+ *
+ * With star_rescale = 2, the scale c of the star is adjusted as well, such that
+ * psi = c psi_iso at the centre of the star. The proper volume element there is
+ * then that of the isolated star. Since psi_star = c (psi_iso - 1), this holds
+ * if c equals the rest of psi, m_bare / (2 d) + u.
  */
 class CTTMaximal
 {
@@ -38,6 +43,7 @@ class CTTMaximal
     {
         Real target_mass; // zero to keep the bare mass fixed
         Real mass_tolerance;
+        Real scale_tolerance;
         Real relaxation;           // multiplies the Newton updates
         bool deactivate_zero_mode; // read by GRSolver
     };
@@ -46,6 +52,7 @@ class CTTMaximal
     {
         pp.load("BH_target_mass", a_params.target_mass, 0.);
         pp.load("BH_mass_tolerance", a_params.mass_tolerance, 1e-10);
+        pp.load("star_scale_tolerance", a_params.scale_tolerance, 1e-10);
         pp.load("relaxation", a_params.relaxation, 0.7);
         a_params.deactivate_zero_mode = false;
     }
@@ -84,8 +91,14 @@ class CTTMaximal
     {
         if (m_level == 0)
         {
-            m_update_sources = m_new_bare_mass > 0.;
-            if (m_update_sources)
+            m_update_sources = m_new_bare_mass > 0. || m_new_scale > 0.;
+            m_background_at_star = 0.;
+            if (m_new_scale > 0.)
+            {
+                m_matter->set_scale(m_new_scale);
+                m_new_scale = 0.;
+            }
+            if (m_new_bare_mass > 0.)
             {
                 psi_and_Aij_functions->m_psi_and_Aij_params.bh1_bare_mass =
                     m_new_bare_mass;
@@ -95,8 +108,12 @@ class CTTMaximal
         }
         if (m_update_sources)
             m_matter->initialise_matter_vars(*a_multigrid_vars, a_dx);
+        measure_background_at_star(*a_multigrid_vars, a_dx);
         if (m_level == m_num_levels - 1)
+        {
             measure_black_hole(*a_multigrid_vars, a_dx);
+            adjust_star_scale();
+        }
         m_level = (m_level + 1) % m_num_levels;
     }
 
@@ -173,6 +190,10 @@ class CTTMaximal
     int m_level = 0;
     bool m_update_sources = false;
     Real m_new_bare_mass = 0.;
+    Real m_new_scale = 0.;
+    Real m_background_at_star = 0.;
+    Real m_old_background = 0., m_old_scale = 0., m_old_mismatch = 0.;
+    int m_scale_age = 0;
     LevelData<FArrayBox> *m_coarser_vars = nullptr;
     int m_ghost_level = 0;
 
@@ -210,6 +231,71 @@ class CTTMaximal
         }
         m_coarser_vars = &a_vars;
         m_ghost_level = (m_ghost_level + 1) % m_num_levels;
+    }
+
+    //! psi - psi_star at the centre of the star, by linear interpolation on the
+    //! finest level there. psi itself has a much larger curvature.
+    void measure_background_at_star(const LevelData<FArrayBox> &a_vars,
+                                    const RealVect &a_dx)
+    {
+        Real local[2] = {0., 0.}, total[2];
+        const DisjointBoxLayout &grids = a_vars.disjointBoxLayout();
+        DataIterator dit = a_vars.dataIterator();
+        for (dit.begin(); dit.ok(); ++dit)
+        {
+            for (BoxIterator bit(grids[dit()]); bit.ok(); ++bit)
+            {
+                RealVect loc;
+                Grids::get_loc(loc, bit(), a_dx, m_center);
+                loc -= m_matter->get_star().get_position();
+                Real weight = 1.;
+                FOR1(i) { weight *= std::max(1. - abs(loc[i]) / a_dx[i], 0.); }
+                local[0] += weight;
+                local[1] += weight * a_vars[dit()](bit(), c_psi_reg);
+            }
+        }
+        MPI_Allreduce(local, total, 2, MPI_DOUBLE, MPI_SUM, Chombo_MPI::comm);
+        // Normalising accounts for cells beyond a reflective boundary
+        if (total[0] > 0.)
+        {
+            m_background_at_star =
+                total[1] / total[0] + m_matter->compute_puncture_psi_at_star();
+        }
+    }
+
+    void adjust_star_scale()
+    {
+        const Real c = m_matter->get_star().get_scale();
+        const Real psi_iso = m_matter->get_star().get_central_psi();
+        const Real psi = c * (psi_iso - 1.) + m_background_at_star;
+        pout() << setprecision(12) << "Star: scale " << c
+               << ", psi / (scale psi_iso) - 1 at the centre "
+               << psi / (c * psi_iso) - 1. << setprecision(6) << endl;
+        if (m_matter->get_rescale() != BosonStarMatter::SOLVED)
+            return;
+
+        // b responds to c, so the mismatch b - c changes by less than c does.
+        // Give b a few iterations to respond, extrapolate the rest of the
+        // response (under-relaxed updates leave a fraction 1 - relaxation of
+        // the error), then use the secant method.
+        const Real last_update = m_background_at_star - m_old_background;
+        m_old_background = m_background_at_star;
+        if (++m_scale_age < 3)
+            return;
+        m_scale_age = 0;
+        const Real mismatch = m_background_at_star - c +
+                              last_update * (1. / m_params.relaxation - 1.);
+        if (abs(mismatch) < m_params.scale_tolerance)
+            return;
+        Real slope = 1.; // -d(mismatch) / dc
+        if (m_old_scale > 0. && c != m_old_scale)
+        {
+            slope = (m_old_mismatch - mismatch) / (c - m_old_scale);
+            slope = std::min(std::max(slope, 0.1), 1.);
+        }
+        m_old_scale = c;
+        m_old_mismatch = mismatch;
+        m_new_scale = c + mismatch / slope;
     }
 
     //! Mass at the puncture, from the cells of the finest level around it
