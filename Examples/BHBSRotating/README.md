@@ -77,7 +77,9 @@ dominate and H is about 3e-4 for all solved data.
 
 Boosting the isolated star from rest to v = 0.1 with `Boost`, at a finest spacing of 1/8,
 reproduces the exact boosted star: the rms difference is 1e-6 in h_ij, whose deviation
-from flatness is 1.5e-2.
+from flatness is 1.5e-2. For the binary at 1/8, the rest-frame route ends with the same
+violation in the star as the default (4e-5), but the star's h_xx is off by 0.3% (partly
+perhaps by coordinates), and M around the black hole is 40 times larger (1.2e-4).
 
 The test star has not been evolved, so its stability is not known, and no binaries have
 been evolved. The solve takes about 5 minutes on 4 cores and 9 GB.
