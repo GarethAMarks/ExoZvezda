@@ -43,6 +43,10 @@ like the grid spacing, so all levels take the same steps in eta. `pout` has the
 largest Theta after each step, and the Courant-like number |x - x_star| deta / dx,
 which should be below about 0.7. The star keeps its coordinates.
 
+`Solver` is for spherical stars. A rotating star is not conformally flat in its rest
+frame either: use [BHBSRotating](../BHBSRotating), whose rest-frame data `Boost` accepts
+with the same `rotating_star_file` and `star_spin_sign`.
+
 ## Parameters
 
 For velocities v_star and v_bh along x and a position (X, Y, Z) of the black hole
