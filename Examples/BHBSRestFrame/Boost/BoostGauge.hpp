@@ -21,6 +21,7 @@ using std::endl; // BosonStarSolver.hpp relies on it
 #include "ComplexPotential.hpp"
 
 #include "BosonStarSolver.hpp"
+#include "RotatingBosonStar.hpp"
 
 /*
  * Lapse and shift that turn data on a slice of the star's rest frame into data
@@ -50,7 +51,9 @@ using std::endl; // BosonStarSolver.hpp relies on it
  * (1 - m / 2r) / (1 + m / 2r). The two agree up to O(m^2 / r^2), but the latter
  * is -1 at the puncture, where the evolution is then unstable.
  *
- * For a star alone this reproduces the boosted star exactly.
+ * For a star alone this reproduces the boosted star exactly. A rotating star
+ * works in the same way, with the lapse and shift of its stationary frame
+ * instead of those of the static star.
  *
  * NB BosonStarSolver can only be included in one translation unit.
  */
@@ -58,8 +61,9 @@ class BoostGauge
 {
   public:
     BoostGauge(const BoostParams &a_params, const BosonStarSolver &a_star,
-               const double a_eta)
-        : m_params(a_params), m_star(a_star), m_star_velocity(tanh(a_eta)),
+               const RotatingBosonStar &a_rotating_star, const double a_eta)
+        : m_params(a_params), m_star(a_star), m_rotating_star(a_rotating_star),
+          m_star_velocity(tanh(a_eta)),
           m_bh_velocity(a_params.get_bh_velocity(a_eta)),
           m_bh_position(a_params.get_bh_position(a_eta))
     {
@@ -67,19 +71,13 @@ class BoostGauge
 
     struct Vars
     {
-        double lapse, shift_x;
+        double lapse;
+        std::array<double, CH_SPACEDIM> shift;
     };
 
     Vars compute(const std::array<double, CH_SPACEDIM> &a_x) const
     {
-        const double scale2 = m_params.star_scale * m_params.star_scale;
-        const double r_star = std::max(
-            get_rest_radius(a_x, m_params.star_position, m_star_velocity),
-            1e-6);
-        // NB BosonStarSolver's psi is the square of the conformal factor
-        const double psi2_star = m_star.get_psi_interp(scale2 * r_star);
-        const Vars star = boost(m_star.get_lapse_interp(scale2 * r_star),
-                                psi2_star * psi2_star, m_star_velocity);
+        const Vars star = compute_star(a_x);
 
         const double r_bh =
             std::max(get_rest_radius(a_x, m_bh_position, m_bh_velocity), 1e-6);
@@ -88,14 +86,38 @@ class BoostGauge
         const Vars bh = boost(pow(psi_bh, -2), pow(psi_bh, 4), m_bh_velocity);
 
         const double X = a_x[0] - m_params.star_position[0];
-        return {-X * star.lapse * bh.lapse, -X * (star.shift_x + bh.shift_x)};
+        Vars out;
+        out.lapse = -X * star.lapse * bh.lapse;
+        for (int i = 0; i < CH_SPACEDIM; ++i)
+            out.shift[i] = -X * (star.shift[i] + bh.shift[i]);
+        return out;
     }
 
   private:
     const BoostParams m_params;
     const BosonStarSolver &m_star;
+    const RotatingBosonStar &m_rotating_star; //!< used if it is defined
     const double m_star_velocity, m_bh_velocity;
     const std::array<double, CH_SPACEDIM> m_bh_position;
+
+    Vars compute_star(const std::array<double, CH_SPACEDIM> &a_x) const
+    {
+        if (m_rotating_star.is_defined())
+        {
+            const auto star = m_rotating_star.compute(
+                a_x, m_params.star_position, m_star_velocity, 0.,
+                m_params.star_scale);
+            return {star.lapse, star.shift};
+        }
+        const double scale2 = m_params.star_scale * m_params.star_scale;
+        const double r_star = std::max(
+            get_rest_radius(a_x, m_params.star_position, m_star_velocity),
+            1e-6);
+        // NB BosonStarSolver's psi is the square of the conformal factor
+        const double psi2_star = m_star.get_psi_interp(scale2 * r_star);
+        return boost(m_star.get_lapse_interp(scale2 * r_star),
+                     psi2_star * psi2_star, m_star_velocity);
+    }
 
     static double
     get_rest_radius(const std::array<double, CH_SPACEDIM> &a_x,
@@ -118,7 +140,7 @@ class BoostGauge
         const double gamma_xx =
             cosh2 * (a_psi4 - a_velocity * a_velocity * lapse2);
         return {a_lapse * sqrt(a_psi4 / gamma_xx),
-                cosh2 * a_velocity * (lapse2 - a_psi4) / gamma_xx};
+                {cosh2 * a_velocity * (lapse2 - a_psi4) / gamma_xx, 0., 0.}};
     }
 };
 

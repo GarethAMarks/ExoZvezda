@@ -13,6 +13,7 @@
 #include "ComplexScalarField.hpp"
 
 class BosonStarSolver;
+class RotatingBosonStar;
 
 //! One level of the evolution in rapidity that is run by BoostAMR
 class BoostLevel : public GRAMRLevel
@@ -45,6 +46,8 @@ class BoostLevel : public GRAMRLevel
     GRLevelData m_rhs, m_sum;
 
     const BosonStarSolver &get_star() const;
+    //! Not defined unless rotating_star_file is set
+    const RotatingBosonStar &get_rotating_star() const;
     void set_gauge(GRLevelData &a_soln, const double a_eta);
 
     virtual void initialData() override;

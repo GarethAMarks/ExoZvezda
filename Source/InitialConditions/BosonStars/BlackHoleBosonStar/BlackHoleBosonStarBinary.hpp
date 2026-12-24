@@ -15,6 +15,7 @@
 #include "ComplexScalarField.hpp"
 #include "Coordinates.hpp"
 #include "MatterCCZ4.hpp"
+#include "RotatingBosonStar.hpp"
 #include "Tensor.hpp"
 #include "UserVariables.hpp"
 #include "VarsTools.hpp"
@@ -40,6 +41,11 @@
  *
  * CONFORMAL and METRIC both restore the volume element of the isolated star at
  * its centre. The mixed components K^i_j are superposed and not corrected.
+ *
+ * The star is spherical, or a rotating star with its spin along the z axis. The
+ * matter of the latter is a torus, but the centre is still the right place to
+ * match the volume element: it differs from the mean over the charge by
+ * O(r^2 / d^2) only, as the potential of the black hole is harmonic.
  */
 class BlackHoleBosonStarBinary
 {
@@ -58,6 +64,12 @@ class BlackHoleBosonStarBinary
                              const double a_star_phase,
                              const BosonStarSolver &a_star, const double a_dx);
 
+    //! The same for a rotating star, which must outlive this object
+    BlackHoleBosonStarBinary(const params_t &a_params,
+                             const double a_star_phase,
+                             const RotatingBosonStar &a_star,
+                             const double a_dx);
+
     //! Function to compute the value of all the initial vars on the grid
     template <class data_t> void compute(Cell<data_t> current_cell) const;
 
@@ -71,12 +83,18 @@ class BlackHoleBosonStarBinary
   private:
     const params_t m_params;
     const double m_star_phase;
-    const BosonStarSolver &m_star;
+    const BosonStarSolver *const m_star;            //!< if not rotating
+    const RotatingBosonStar *const m_rotating_star; //!< if rotating
     const double m_dx;
 
     const BoostedIsotropicObject m_boosted_bh, m_boosted_star;
     Tensor<2, double> m_bh_metric_at_star;
     double m_delta_lambda;
+
+    void set_correction();
+
+    BoostedIsotropicObject::Vars
+    compute_star(const std::array<double, CH_SPACEDIM> &a_x) const;
 
     static IsotropicProfile get_bh_profile(const double a_mass,
                                            const double a_r);

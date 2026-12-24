@@ -31,9 +31,9 @@ class SetBoostGauge
         const Coordinates<data_t> coords(current_cell, m_dx, origin);
         const auto gauge = m_gauge.compute({coords.x, coords.y, coords.z});
         current_cell.store_vars(gauge.lapse, c_lapse);
-        current_cell.store_vars(gauge.shift_x, c_shift1);
-        current_cell.store_vars(0., c_shift2);
-        current_cell.store_vars(0., c_shift3);
+        current_cell.store_vars(gauge.shift[0], c_shift1);
+        current_cell.store_vars(gauge.shift[1], c_shift2);
+        current_cell.store_vars(gauge.shift[2], c_shift3);
     }
 
   private:
@@ -110,13 +110,22 @@ const BosonStarSolver &BoostLevel::get_star() const
     // The 1D star does not depend on the level, so only solve for it once
     static BosonStarSolver star;
     static bool star_is_solved = false;
-    if (!star_is_solved)
+    if (!star_is_solved && m_p.rotating_star_file.empty())
     {
         star.set_initialcondition_params(m_p.star_params, m_p.potential_params,
                                          2.2 * m_p.L);
         star.main();
         star_is_solved = true;
     }
+    return star;
+}
+
+const RotatingBosonStar &BoostLevel::get_rotating_star() const
+{
+    static const RotatingBosonStar star =
+        m_p.rotating_star_file.empty()
+            ? RotatingBosonStar()
+            : RotatingBosonStar(m_p.rotating_star_file, m_p.star_spin_sign);
     return star;
 }
 
@@ -154,7 +163,8 @@ void BoostLevel::fill_evolved_ghosts()
 
 void BoostLevel::set_gauge(GRLevelData &a_soln, const double a_eta)
 {
-    const BoostGauge gauge(m_p.boost_params, get_star(), a_eta);
+    const BoostGauge gauge(m_p.boost_params, get_star(), get_rotating_star(),
+                           a_eta);
     BoxLoops::loop(SetBoostGauge(gauge, m_dx), a_soln, a_soln,
                    INCLUDE_GHOST_CELLS, disable_simd());
 }

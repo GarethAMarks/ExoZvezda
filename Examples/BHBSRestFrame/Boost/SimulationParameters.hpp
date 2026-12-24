@@ -48,6 +48,9 @@ class SimulationParameters : public BHBSBinaryParameters
             boost_params.star_scale +=
                 0.5 * binary_params.bh_mass / sqrt(distance2);
         }
+        // Overrides it, for scales that the solver has found itself. This only
+        // enters the lapse and shift of the boost.
+        pp.load("star_scale", boost_params.star_scale, boost_params.star_scale);
     }
 
     int boost_steps;

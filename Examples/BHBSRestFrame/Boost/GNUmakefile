@@ -25,6 +25,7 @@ src_dirs := $(GRCHOMBO_SOURCE)/utils \
             $(GRCHOMBO_SOURCE)/BlackHoles \
             $(EXOZVEZDA_SOURCE)/InitialConditions/BosonStars \
             $(EXOZVEZDA_SOURCE)/InitialConditions/BosonStars/BlackHoleBosonStar \
+            $(EXOZVEZDA_SOURCE)/InitialConditions/BosonStars/RotatingBosonStar \
             $(EXOZVEZDA_SOURCE)/Matter \
             $(EXOZVEZDA_SOURCE)/BosonStars \
             $(EXOZVEZDA_SOURCE)/utils \

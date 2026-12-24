@@ -38,7 +38,16 @@ class SimulationParameters : public SimulationParametersBase
         //  Boson star solver and potential
         // ######################################
 
-        pp.load("central_amplitude_CSF", star_params.central_amplitude_CSF);
+        // Table of a rotating star, see RotatingBosonStar.hpp. If it is empty,
+        // the star is spherical with the central amplitude below.
+        pp.load("rotating_star_file", rotating_star_file, std::string(""));
+        pp.load("star_spin_sign", star_spin_sign, 1); // along z
+
+        if (rotating_star_file.empty())
+            pp.load("central_amplitude_CSF", star_params.central_amplitude_CSF);
+        else // only sets the default of star_track_min_amplitude
+            pp.load("central_amplitude_CSF", star_params.central_amplitude_CSF,
+                    0.1);
         pp.load("phase", star_params.phase, 0.0); // in radians
         pp.load("gridpoints", star_params.gridpoints, 1000000);
         pp.load("BS_solver_psc", star_params.PSC, 2.0);
@@ -126,6 +135,13 @@ class SimulationParameters : public SimulationParametersBase
                         binary_params.correction >= 0 &&
                             binary_params.correction <= 2,
                         "must be 0, 1 or 2");
+        check_parameter("star_spin_sign", star_spin_sign,
+                        abs(star_spin_sign) == 1, "must be 1 or -1");
+        check_parameter("lo_boundary y", boundary_params.lo_boundary[1],
+                        rotating_star_file.empty() ||
+                            boundary_params.lo_boundary[1] !=
+                                BoundaryConditions::REFLECTIVE_BC,
+                        "a star with spin along z is not symmetric in y");
         check_parameter("correction_radius", binary_params.correction_radius,
                         binary_params.correction_radius > 0.,
                         "must be positive");
@@ -134,6 +150,8 @@ class SimulationParameters : public SimulationParametersBase
     double G_Newton;
 
     BosonStar_params_t star_params;
+    std::string rotating_star_file;
+    int star_spin_sign;
     ComplexPotential::params_t potential_params;
     BlackHoleBosonStarParams binary_params;
     double star_mass;
