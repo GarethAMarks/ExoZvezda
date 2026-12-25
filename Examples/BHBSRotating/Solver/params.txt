@@ -1,0 +1,67 @@
+# Head-on configuration of ../../BHBSBinary/params_rotating.txt:
+# a rotating solitonic boson star (m = 1) and a black hole, d = 30, |v| = 0.1.
+# The grid parameters must match those of the BHBSBinary checkpoint.
+
+# Checkpoint of a BHBSBinary run with max_steps = 0. Only its grids are used.
+input_filename = hdf5/BHBSGrid_000000.3d.hdf5
+
+output_path = hdf5/
+output_filename = BHBSRot_000000.3d.hdf5
+error_filename = data/solver_errors
+pout_path = pout/
+# 1 writes all the solver variables every diagnostic_interval iterations
+write_diagnostics = 0
+diagnostic_interval = 10
+
+# The spin is along z, so only the reflection in z is a symmetry
+N = 256 256 128
+L = 512
+max_level = 6
+is_periodic = 0 0 0
+hi_boundary = 0 0 0
+lo_boundary = 0 0 1
+
+# Star, see make_star_table.py. The potential must be that of the table.
+rotating_star_file = star.dat
+star_spin_sign = 1
+solitonic = true
+sigma_solitonic = 0.2
+star_offset = -15. 0. 0.
+
+# Momentum along x in the coordinates of the binary, M v / sqrt(1 - v^2)
+star_momentum = 0.11287582
+# 1 = Lorentz boost, 0 = plane-wave phase as in arXiv:2607.09494
+star_prescription = 1
+# 1 = the star's conformal metric and K, turned off between the window radii,
+# 0 = conformally flat and K = 0
+conformal_metric = 1
+window_inner_radius = 8.
+window_outer_radius = 24.
+# Coordinates of the star rescaled to the potential of the black hole:
+# 0 = no, 1 = from the bare mass, 2 = such that the volume element at the star's
+# centre is that of the isolated star
+star_rescale = 2
+# 1 = psi is prescribed around the star, and K != 0 between the pinning radii.
+# Needs star_rescale = 0 and star_momentum = 0.
+pin_star = 0
+pin_inner_radius = 8.
+pin_outer_radius = 24.
+sign_of_K = 1
+
+# Black hole. Its bare mass is adjusted to reach BH_target_mass.
+BH_target_mass = 1.1231
+bh1_bare_mass = 1.10
+bh1_offset = 15. 0. 0.
+bh1_momentum = -0.11287582 0. 0.
+bh1_spin = 0. 0. 0.
+# GRTresna always reads a second black hole
+bh2_bare_mass = 0.
+bh2_offset = 0. 0. 1000.
+bh2_momentum = 0. 0. 0.
+bh2_spin = 0. 0. 0.
+# required by GRTresna, but not used
+use_compact_Vi_ansatz = 0
+
+max_NL_iterations = 24
+relaxation = 0.7
+iter_tolerance = 1.0e-2

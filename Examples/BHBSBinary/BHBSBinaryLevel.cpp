@@ -83,24 +83,40 @@ void BHBSBinaryLevel::initialData()
     if (m_verbosity)
         pout() << "BHBSBinaryLevel::initialData " << m_level << endl;
 
-    // The 1D star does not depend on the level, so only solve for it once
+    // The star does not depend on the level, so only compute it once
     static BosonStarSolver star;
-    static bool star_is_solved = false;
-    if (!star_is_solved)
+    static RotatingBosonStar rotating_star;
+    static bool star_is_set = false;
+    const bool is_rotating = !m_p.rotating_star_file.empty();
+    if (!star_is_set && is_rotating)
+    {
+        rotating_star =
+            RotatingBosonStar(m_p.rotating_star_file, m_p.star_spin_sign);
+        pout() << std::setprecision(10)
+               << "Rotating star: mass = " << rotating_star.get_mass()
+               << ", Noether charge = " << rotating_star.get_charge()
+               << ", spin = " << rotating_star.get_spin()
+               << ", frequency = " << rotating_star.get_frequency() << endl;
+    }
+    else if (!star_is_set)
     {
         // L is the longest side of the box, so 2 L reaches past every corner
         star.set_initialcondition_params(m_p.star_params, m_p.potential_params,
                                          2. * m_p.L);
         star.main();
-        star_is_solved = true;
         pout() << std::setprecision(10) << "Star: A(0) = " << star.A[0]
                << ", mass = " << star.boson_mass[m_p.star_params.gridpoints - 1]
                << ", frequency = " << star.get_BSfrequency()
                << ", isotropic r_99.9 = " << star.radius << endl;
     }
+    star_is_set = true;
 
-    BlackHoleBosonStarBinary binary(m_p.binary_params, m_p.star_params.phase,
-                                    star, m_dx);
+    const BlackHoleBosonStarBinary binary =
+        is_rotating
+            ? BlackHoleBosonStarBinary(m_p.binary_params, m_p.star_params.phase,
+                                       rotating_star, m_dx)
+            : BlackHoleBosonStarBinary(m_p.binary_params, m_p.star_params.phase,
+                                       star, m_dx);
     if (m_level == 0)
     {
         pout() << "delta lambda at the centre of the star = "

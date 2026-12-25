@@ -35,3 +35,22 @@ The black hole is followed by the puncture tracker (`data/puncture.dat`) and the
 star by the |phi|^4-weighted centroid on the plane of the orbit
 (`data/star_centroid.dat`). Both set the refinement boxes, whose finest full
 widths are `object_box_widths` in the order black hole, star.
+
+## Rotating stars
+
+With `rotating_star_file` set, the star is a stationary rotating one with its spin
+along z, from the output of
+[Rotating_BS_solver](https://github.com/GarethAMarks/Rotating_BS_solver):
+
+    python3 <ExoZvezda>/Source/InitialConditions/BosonStars/RotatingBosonStar/make_star_table.py \
+        bs2d.dat families2d.dat star.dat
+
+`params_rotating.txt` is a head-on example with an m = 1 solitonic star. The scalar
+field here is sqrt(2) times that of the solver, so `sigma_solitonic` is sqrt(2) times
+the solver's sigma. All three corrections work as for a spherical star.
+
+- The phase omega t + m varphi of the solver gives a spin along -z. The star is
+  reflected, such that the spin is along +z, unless `star_spin_sign = -1`.
+- A spin along z breaks the reflection symmetry in y, so only `lo_boundary = . . 2`
+  can be used, at twice the cost.
+- |phi| vanishes at the centre of the star.
