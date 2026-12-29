@@ -189,21 +189,21 @@ void BHBSBinaryLevel::specificEvalRHS(GRLevelData &a_soln, GRLevelData &a_rhs,
     ComplexScalarFieldWithPotential complex_scalar_field(potential);
     if (m_p.max_spatial_derivative_order == 4)
     {
-        BoxLoops::loop(MatterCCZ4RHS<ComplexScalarFieldWithPotential,
-                                     MovingPunctureGauge,
-                                     FourthOrderDerivatives>(
-                           complex_scalar_field, m_p.ccz4_params, m_dx,
-                           m_p.sigma, m_p.formulation, m_p.G_Newton),
-                       a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
+        BoxLoops::loop(
+            MatterCCZ4RHS<ComplexScalarFieldWithPotential, MovingPunctureGauge,
+                          FourthOrderDerivatives>(
+                complex_scalar_field, m_p.ccz4_params, m_dx, m_p.sigma,
+                m_p.formulation, m_p.G_Newton),
+            a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
     }
     else if (m_p.max_spatial_derivative_order == 6)
     {
-        BoxLoops::loop(MatterCCZ4RHS<ComplexScalarFieldWithPotential,
-                                     MovingPunctureGauge,
-                                     SixthOrderDerivatives>(
-                           complex_scalar_field, m_p.ccz4_params, m_dx,
-                           m_p.sigma, m_p.formulation, m_p.G_Newton),
-                       a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
+        BoxLoops::loop(
+            MatterCCZ4RHS<ComplexScalarFieldWithPotential, MovingPunctureGauge,
+                          SixthOrderDerivatives>(
+                complex_scalar_field, m_p.ccz4_params, m_dx, m_p.sigma,
+                m_p.formulation, m_p.G_Newton),
+            a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
     }
 }
 
