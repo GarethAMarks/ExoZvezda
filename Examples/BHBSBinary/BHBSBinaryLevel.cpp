@@ -376,6 +376,7 @@ void BHBSBinaryLevel::computeTaggingCriterion(
                        m_p.extraction_params, m_bhbs_amr.m_object_coords,
                        m_p.activate_extraction, true,
                        {m_p.object_box_widths[0], m_p.object_box_widths[1]},
-                       {m_p.binary_params.bh_mass, m_p.star_mass}),
+                       {m_p.binary_params.bh_mass, m_p.star_mass}, 0.5,
+                       m_p.object_num_doublings),
                    current_state, tagging_criterion);
 }

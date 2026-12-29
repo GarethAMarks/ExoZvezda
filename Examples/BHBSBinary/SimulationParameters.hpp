@@ -107,6 +107,8 @@ class SimulationParameters : public SimulationParametersBase
         // Finest level and full width of the finest box, in the order {BH, BS}
         pp.load("object_max_levels", object_max_levels, {max_level, max_level});
         pp.load("object_box_widths", object_box_widths, {6., 8.});
+        // Number of coarser levels over which these boxes double in size
+        pp.load("object_num_doublings", object_num_doublings, {2, 2});
 
 #ifdef USE_AHFINDER
         pp.load("AH_initial_guess", AH_initial_guess,
@@ -162,6 +164,7 @@ class SimulationParameters : public SimulationParametersBase
 
     std::array<int, 2> object_max_levels;
     std::array<double, 2> object_box_widths;
+    std::array<int, 2> object_num_doublings;
 
     // Do we want to write the Noether Charge to a file
     bool calculate_noether_charge;

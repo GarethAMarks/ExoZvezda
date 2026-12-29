@@ -36,6 +36,10 @@ fill_ratio = 0.7
 # Finest level and full width of its box around each object, {BH, BS}
 object_max_levels = 7 7
 object_box_widths = 6. 8.
+# Number of coarser levels over which each box doubles in size. To add a level at
+# the black hole and leave the others as they are, raise max_level, its
+# object_max_levels and this by one, and set its width w to w / 2 - 0.5.
+object_num_doublings = 2 2
 
 ##############################################################
 # Boson star
