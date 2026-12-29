@@ -13,6 +13,7 @@
 
 // For RHS update
 #include "MatterCCZ4.hpp"
+#include "SixthOrderDerivatives.hpp"
 
 // For constraints calculation
 #include "NewConstraints.hpp"
@@ -186,10 +187,24 @@ void BHBSBinaryLevel::specificEvalRHS(GRLevelData &a_soln, GRLevelData &a_rhs,
     // zero these
     ComplexPotential potential(m_p.potential_params);
     ComplexScalarFieldWithPotential complex_scalar_field(potential);
-    BoxLoops::loop(MatterCCZ4RHS<ComplexScalarFieldWithPotential>(
-                       complex_scalar_field, m_p.ccz4_params, m_dx, m_p.sigma,
-                       m_p.formulation, m_p.G_Newton),
-                   a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
+    if (m_p.max_spatial_derivative_order == 4)
+    {
+        BoxLoops::loop(MatterCCZ4RHS<ComplexScalarFieldWithPotential,
+                                     MovingPunctureGauge,
+                                     FourthOrderDerivatives>(
+                           complex_scalar_field, m_p.ccz4_params, m_dx,
+                           m_p.sigma, m_p.formulation, m_p.G_Newton),
+                       a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
+    }
+    else if (m_p.max_spatial_derivative_order == 6)
+    {
+        BoxLoops::loop(MatterCCZ4RHS<ComplexScalarFieldWithPotential,
+                                     MovingPunctureGauge,
+                                     SixthOrderDerivatives>(
+                           complex_scalar_field, m_p.ccz4_params, m_dx,
+                           m_p.sigma, m_p.formulation, m_p.G_Newton),
+                       a_soln, a_rhs, EXCLUDE_GHOST_CELLS);
+    }
 }
 
 // Things to do at ODE update, after soln + rhs

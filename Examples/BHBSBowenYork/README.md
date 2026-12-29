@@ -33,7 +33,8 @@ See `BowenYorkStar.hpp` for the equations.
 ## Building
 
 GRTresna (tested with commit 2e671e1) needs a patch to read its grids from a file,
-and to write no solver output (a very large file) if `write_diagnostics = 0`:
+to write no solver output (a very large file) if `write_diagnostics = 0`, and to
+choose the number of ghost cells in its output (`num_output_ghosts`):
 
     cd GRTresna && git apply <this directory>/grtresna.patch
     cd <this directory>
@@ -52,6 +53,11 @@ This also needs Chombo's AMRElliptic library.
 3. Run BHBSBinary with `restart_file` set to the output of the second step.
    Do not use `initial_data_correction = 2` here, as its outer boundary values are
    not those of the solved data.
+
+To evolve with sixth-order derivatives, set `max_spatial_derivative_order = 6` in
+both BHBSBinary runs, which then use 4 ghost cells, and `num_output_ghosts = 4` here.
+With 3 the outer boundary cells of the restart are not all filled, and the
+evolution fails with NaNs.
 
 The Hamiltonian residual and the mass at the puncture are written to `pout` in
 every iteration. A continued fall by a factor of about 3 per iteration is normal.

@@ -28,3 +28,20 @@ index be039e7..0e49df5 100644
  #ifdef CH_USE_HDF5
  
      // set up a temp data structure for the source data
+diff --git a/Source/Tools/WriteOutput.H b/Source/Tools/WriteOutput.H
+index 22587bd..4012964 100644
+--- a/Source/Tools/WriteOutput.H
++++ b/Source/Tools/WriteOutput.H
+@@ -183,8 +183,11 @@ void output_final_data(const Vector<LevelData<FArrayBox> *> &a_multigrid_vars,
+     // write header data to file
+     header.writeToFile(handle);
+ 
+-    // want output data to have 3 ghost cells to match GRChombo
++    // want output data to have as many ghost cells as GRChombo: 3 by default,
++    // or 4 for its sixth order derivatives
+     int num_ghosts = 3;
++    ParmParse pp;
++    pp.query("num_output_ghosts", num_ghosts);
+     IntVect ghost_vector = num_ghosts * IntVect::Unit;
+ 
+     // loop over levels to prepare the output data
