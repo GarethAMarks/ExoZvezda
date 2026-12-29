@@ -6,7 +6,11 @@
 #ifndef CTTMAXIMAL_HPP_
 #define CTTMAXIMAL_HPP_
 
-#include "BosonStarMatter.hpp"
+// StarMatter.hpp comes from the example and defines StarMatter. It must come
+// first, as GRSolver.hpp relies on its includes.
+// clang-format off
+#include "StarMatter.hpp"
+// clang-format on
 #include "FourthOrderCFInterp.H"
 #include "GRParmParse.hpp"
 #include "GRSolver.hpp"
@@ -19,8 +23,8 @@
  * solution of the momentum constraint. The only equation left is
  *
  *   Lap psi = - Abar_ij Abar_ij psi^-7 / 8 - 2 pi psi^5 rho ,
- *   2 rho   = |Pibar|^2 psi^-12 + |d phi|^2 psi^-4 + V ,
  *
+ * where StarMatter supplies rho(psi) at fixed conformal matter fields,
  * for psi = m_bare / (2 |x - x_BH|) + psi_star + u, which is solved for u by
  * Newton iterations. psi_star is the isolated star, whose Laplacian is known,
  * so finite differences only act on u. Residuals use a fourth-order Laplacian
@@ -57,7 +61,7 @@ class CTTMaximal
         a_params.deactivate_zero_mode = false;
     }
 
-    CTTMaximal(const params_t &a_params, BosonStarMatter *a_matter,
+    CTTMaximal(const params_t &a_params, StarMatter *a_matter,
                PsiAndAijFunctions *a_psi_and_Aij_functions,
                const int a_num_levels,
                const std::array<double, SpaceDim> a_center, const Real)
@@ -165,17 +169,8 @@ class CTTMaximal
             2. *
                 (pow(a_vars(a_iv, c_A12_0), 2) + pow(a_vars(a_iv, c_A13_0), 2) +
                  pow(a_vars(a_iv, c_A23_0), 2));
-        const Real Pi2 =
-            pow(a_vars(a_iv, c_Pi_Re_0), 2) + pow(a_vars(a_iv, c_Pi_Im_0), 2);
-        const Real dphi2 = a_vars(a_iv, c_dphi2_0);
-        const Real V = m_matter->get_star().potential(
-            BosonStarMatter::compute_mod_phi(a_iv, a_vars));
-
-        const Real psim7 = pow(psi, -7), psi4 = pow(psi, 4);
-        const Real kinetic = A2 / 8. + M_PI * Pi2;
-        out.source = kinetic * psim7 + M_PI * (dphi2 + V * psi4) * psi;
-        out.dsource =
-            -7. * kinetic * psim7 / psi + M_PI * (dphi2 + 5. * V * psi4);
+        m_matter->compute_source(out.source, out.dsource, a_iv, a_vars, psi,
+                                 A2);
         return out;
     }
 
@@ -183,7 +178,7 @@ class CTTMaximal
 
   private:
     const params_t m_params;
-    BosonStarMatter *m_matter;
+    StarMatter *m_matter;
     const int m_num_levels;
     const std::array<double, SpaceDim> m_center;
 
@@ -247,7 +242,7 @@ class CTTMaximal
             {
                 RealVect loc;
                 Grids::get_loc(loc, bit(), a_dx, m_center);
-                loc -= m_matter->get_star().get_position();
+                loc -= m_matter->get_position();
                 Real weight = 1.;
                 FOR1(i) { weight *= std::max(1. - abs(loc[i]) / a_dx[i], 0.); }
                 local[0] += weight;
@@ -271,7 +266,7 @@ class CTTMaximal
         pout() << setprecision(12) << "Star: scale " << c
                << ", psi / (scale psi_iso) - 1 at the centre "
                << psi / (c * psi_iso) - 1. << setprecision(6) << endl;
-        if (m_matter->get_rescale() != BosonStarMatter::SOLVED)
+        if (m_matter->get_rescale() != StarMatter::SOLVED)
             return;
 
         // b responds to c, so the mismatch b - c changes by less than c does.
@@ -341,13 +336,13 @@ class CTTMaximal
     }
 };
 
-using BHBSSolver = GRSolver<CTTMaximal, BosonStarMatter>;
+using BHBSSolver = GRSolver<CTTMaximal, StarMatter>;
 
 // GRTresna's versions of the next two assume a CTTK decomposition and a real
 // scalar field
 
 template <>
-inline void Diagnostics<CTTMaximal, BosonStarMatter>::compute_constraint_terms(
+inline void Diagnostics<CTTMaximal, StarMatter>::compute_constraint_terms(
     LevelData<FArrayBox> *a_multigrid_vars,
     LevelData<FArrayBox> *a_diagnostic_vars, LevelData<FArrayBox> *a_rhs,
     const RealVect &a_dx) const
@@ -373,10 +368,10 @@ inline void Diagnostics<CTTMaximal, BosonStarMatter>::compute_constraint_terms(
 }
 
 template <>
-inline void set_output_data<CTTMaximal, BosonStarMatter>(
+inline void set_output_data<CTTMaximal, StarMatter>(
     LevelData<FArrayBox> &a_grchombo_vars,
     LevelData<FArrayBox> &a_multigrid_vars,
-    const SimulationParameters<CTTMaximal, BosonStarMatter> &a_params,
+    const SimulationParameters<CTTMaximal, StarMatter> &a_params,
     const RealVect &a_dx)
 {
     DataIterator dit = a_grchombo_vars.dataIterator();
@@ -411,10 +406,7 @@ inline void set_output_data<CTTMaximal, BosonStarMatter>(
             out(iv, c_A22) = in(iv, c_A22_0) * psim6;
             out(iv, c_A23) = in(iv, c_A23_0) * psim6;
             out(iv, c_A33) = in(iv, c_A33_0) * psim6;
-            out(iv, c_phi_Re) = in(iv, c_phi_Re_0);
-            out(iv, c_phi_Im) = in(iv, c_phi_Im_0);
-            out(iv, c_Pi_Re) = in(iv, c_Pi_Re_0) * psim6;
-            out(iv, c_Pi_Im) = in(iv, c_Pi_Im_0) * psim6;
+            StarMatter::set_output_fields(out, in, iv, psi);
         }
     }
 }

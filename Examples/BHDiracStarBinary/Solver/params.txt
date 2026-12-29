@@ -1,0 +1,45 @@
+# The configuration of ../params.txt: d = 30, |v| = 0.1.
+# The grid parameters must match those of the BHDiracStarBinary checkpoint.
+
+# Checkpoint of a BHDiracStarBinary run with max_steps = 0. Only its grids are used.
+input_filename = hdf5/BHStarGrid_000000.3d.hdf5
+
+output_path = hdf5/
+output_filename = BHStarSolved_000000.3d.hdf5
+error_filename = data/solver_errors
+pout_path = pout/
+write_diagnostics = 0
+diagnostic_interval = 10
+
+N = 128 64 64
+L = 512
+max_level = 5
+is_periodic = 0 0 0
+hi_boundary = 0 0 0
+lo_boundary = 0 1 1
+
+# Star, at an offset from the grid centre
+central_amplitude_dirac = 0.2
+dirac_mass = 1.0
+star_offset = -15.0 0. 0.
+star_momentum = 0.07095 # gamma M v
+# Rescale the star's coordinates to the potential of the black hole: 0 = no,
+# 1 = from the bare mass, 2 = from the solution at the centre of the star
+star_rescale = 2
+
+# Black hole. Its bare mass is adjusted to reach BH_target_mass.
+BH_target_mass = 0.706
+bh1_bare_mass = 0.6980
+bh1_offset = 15.0 0. 0.
+bh1_momentum = -0.07095 0. 0.
+bh1_spin = 0. 0. 0.
+# GRTresna always reads a second black hole
+bh2_bare_mass = 0.
+bh2_offset = 0. 0. 1000.
+bh2_momentum = 0. 0. 0.
+bh2_spin = 0. 0. 0.
+use_compact_Vi_ansatz = 1
+
+max_NL_iterations = 18
+relaxation = 0.7
+iter_tolerance = 1.0e-2

@@ -85,6 +85,7 @@ class BosonStarMatter
 
     void set_scale(const Real a_scale) { m_star.set_scale(a_scale); }
     int get_rescale() const { return m_params.rescale; }
+    const RealVect &get_position() const { return m_params.position; }
 
     Real compute_puncture_psi_at_star() const
     {
@@ -144,6 +145,35 @@ class BosonStarMatter
     {
         return sqrt(pow(a_vars(a_iv, c_phi_Re_0), 2) +
                     pow(a_vars(a_iv, c_phi_Im_0), 2));
+    }
+
+    //! f in Lap psi + f = 0, including the extrinsic curvature, and df/dpsi:
+    //! 2 rho = |Pibar|^2 psi^-12 + |d phi|^2 psi^-4 + V
+    void compute_source(Real &a_source, Real &a_dsource, const IntVect &a_iv,
+                        const FArrayBox &a_vars, const Real a_psi,
+                        const Real a_A2) const
+    {
+        const Real Pi2 =
+            pow(a_vars(a_iv, c_Pi_Re_0), 2) + pow(a_vars(a_iv, c_Pi_Im_0), 2);
+        const Real dphi2 = a_vars(a_iv, c_dphi2_0);
+        const Real V = m_star.potential(compute_mod_phi(a_iv, a_vars));
+
+        const Real psim7 = pow(a_psi, -7), psi4 = pow(a_psi, 4);
+        const Real kinetic = a_A2 / 8. + M_PI * Pi2;
+        a_source = kinetic * psim7 + M_PI * (dphi2 + V * psi4) * a_psi;
+        a_dsource =
+            -7. * kinetic * psim7 / a_psi + M_PI * (dphi2 + 5. * V * psi4);
+    }
+
+    //! Physical fields in the GRChombo checkpoint
+    static void set_output_fields(FArrayBox &a_out, const FArrayBox &a_in,
+                                  const IntVect &a_iv, const Real a_psi)
+    {
+        const Real psim6 = pow(a_psi, -6);
+        a_out(a_iv, c_phi_Re) = a_in(a_iv, c_phi_Re_0);
+        a_out(a_iv, c_phi_Im) = a_in(a_iv, c_phi_Im_0);
+        a_out(a_iv, c_Pi_Re) = a_in(a_iv, c_Pi_Re_0) * psim6;
+        a_out(a_iv, c_Pi_Im) = a_in(a_iv, c_Pi_Im_0) * psim6;
     }
 
     //! Only used for output and tagging, neither of which needs S_i

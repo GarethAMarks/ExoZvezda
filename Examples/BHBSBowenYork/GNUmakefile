@@ -22,7 +22,8 @@ EXOZVEZDA_SOURCE = $(shell pwd)/../../Source
 # in GRTresna, the star tracker in ExoZvezda) must not be compiled here.
 cxxcppflags = -I$(GRTRESNA_SOURCE)/Matter \
               -I$(EXOZVEZDA_SOURCE)/InitialConditions/BosonStars \
-              -I$(EXOZVEZDA_SOURCE)/BosonStars
+              -I$(EXOZVEZDA_SOURCE)/BosonStars \
+              -I$(EXOZVEZDA_SOURCE)/InitialConditions/BowenYork
 
 src_dirs := $(GRTRESNA_SOURCE)/Core \
             $(GRTRESNA_SOURCE)/Methods \
