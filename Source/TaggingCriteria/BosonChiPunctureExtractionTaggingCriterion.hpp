@@ -37,6 +37,9 @@ class BosonChiPunctureExtractionTaggingCriterion
     const std::vector<double> m_puncture_masses;
     const std::vector<std::array<double, CH_SPACEDIM>> &m_puncture_coords;
     const double m_buffer;
+    // number of levels below the finest one of each object over which its box
+    // doubles in size from one level to the next coarser one
+    const std::array<int, 2> m_num_doublings;
 
   public:
     template <class data_t> struct Vars
@@ -62,14 +65,16 @@ class BosonChiPunctureExtractionTaggingCriterion
         const bool track_punctures = false,
         const std::vector<double> a_puncture_radii = {4.0, 4.0},
         const std::vector<double> a_puncture_masses = {1.0, 1.0},
-        const double a_buffer = 0.5)
+        const double a_buffer = 0.5,
+        const std::array<int, 2> a_num_doublings = {2, 2})
         : m_dx(dx), m_level(a_level),
           m_horizon_max_levels(a_horizon_max_levels),
           m_track_punctures(track_punctures),
           m_activate_extraction(activate_extraction), m_deriv(dx),
           m_params(a_params), m_puncture_radii(a_puncture_radii),
           m_puncture_masses(a_puncture_masses),
-          m_puncture_coords(a_puncture_coords), m_buffer(a_buffer){};
+          m_puncture_coords(a_puncture_coords), m_buffer(a_buffer),
+          m_num_doublings(a_num_doublings){};
 
     template <class data_t> void compute(Cell<data_t> current_cell) const
     {
@@ -163,7 +168,7 @@ class BosonChiPunctureExtractionTaggingCriterion
                         const double factor =
                             pow(2.0, min(m_horizon_max_levels[ipuncture] -
                                              m_level - 1,
-                                         2));
+                                         m_num_doublings[ipuncture]));
 
                         auto regrid = simd_compare_lt(
                             max_abs_xyz,
